@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Payout Scale</title>
+<meta name="claude:search" content="A payout calculator for a recycling buy-in yard. The weigher picks a material, types the scale weight, picks the bag size, and the app subtracts the bag, multiplies by the price per kg and keeps a running total for the customer. Prices and bag weights are editable. Similar to a scale ticket or till calculator.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap">
+<style>
+:root{--bg:#e6e8e4;--card:#f6f7f4;--ink:#1d2a2f;--mute:#5d6b70;--line:#c4cac6;--go:#1c7a4c;--goink:#fff;--chip:#d8cfae;--chipon:#1d2a2f;--chipoff:#f6f7f4;--warn:#b8341f;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141b1e;--card:#1f2a2f;--ink:#e8ece9;--mute:#97a6ab;--line:#33434a;--go:#2fa56c;--goink:#08130d;--chip:#3a3624;--chipon:#e8ece9;--chipoff:#1f2a2f;--warn:#ff7a62}}
+:root[data-theme="dark"]{--bg:#141b1e;--card:#1f2a2f;--ink:#e8ece9;--mute:#97a6ab;--line:#33434a;--go:#2fa56c;--goink:#08130d;--chip:#3a3624;--chipon:#e8ece9;--chipoff:#1f2a2f;--warn:#ff7a62}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Barlow,system-ui,Arial,sans-serif;font-size:17px}
+main{max-width:520px;margin:0 auto;padding:14px 14px 40px}
+h1{font:700 28px "Barlow Condensed",Arial Narrow,sans-serif;margin:4px 0 12px;letter-spacing:.3px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin-bottom:12px}
+.lbl{font-weight:600;color:var(--mute);font-size:14px;margin:0 0 8px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font:600 17px Barlow,sans-serif;border:2px solid var(--ink);background:var(--chipoff);color:var(--ink);border-radius:8px;padding:10px 14px;min-height:46px}
+.chip[aria-pressed="true"]{background:var(--chipon);color:var(--bg)}
+.bags .chip{background:var(--chip);color:var(--ink)}
+.bags .chip[aria-pressed="true"]{background:var(--chipon);color:var(--bg)}
+.wt{display:flex;align-items:baseline;gap:8px}
+.wt input{width:100%;font:700 46px "Barlow Condensed",Arial Narrow,sans-serif;border:2px solid var(--ink);border-radius:8px;padding:4px 12px;background:var(--chipoff);color:var(--ink)}
+.wt span{font:700 24px "Barlow Condensed",sans-serif;color:var(--mute)}
+.btn{display:block;width:100%;font:700 24px "Barlow Condensed",Arial Narrow,sans-serif;letter-spacing:.4px;border:0;border-radius:10px;padding:16px;min-height:60px;background:var(--go);color:var(--goink)}
+.btn.alt{background:transparent;color:var(--ink);border:2px solid var(--ink);margin-top:10px}
+.btn.warn{background:var(--warn);color:#fff;border-color:var(--warn)}
+.msg{min-height:22px;margin:8px 0 0;color:var(--warn);font-weight:600}
+.total{display:flex;justify-content:space-between;align-items:baseline}
+.total b{font:700 54px "Barlow Condensed",Arial Narrow,sans-serif}
+.total small{color:var(--mute);font-weight:600}
+.row{display:grid;grid-template-columns:1fr auto auto;gap:4px 10px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.row .n{font-weight:600}
+.row .d{grid-column:1;color:var(--mute);font-size:14px}
+.row .a{font:700 22px "Barlow Condensed",sans-serif;grid-row:1}
+.x{border:0;background:transparent;color:var(--warn);font-size:26px;line-height:1;padding:8px;min-width:44px;min-height:44px}
+.empty{color:var(--mute);margin:0}
+details summary{font-weight:600;min-height:44px;display:flex;align-items:center}
+.set{display:grid;grid-template-columns:1fr 110px 40px;gap:8px;align-items:center;margin:6px 0}
+.set input,.add input{font:500 17px Barlow,sans-serif;padding:9px;border:1px solid var(--line);border-radius:6px;background:var(--chipoff);color:var(--ink);width:100%}
+.add{display:grid;grid-template-columns:1fr auto;gap:8px;margin-top:10px}
+.add button{font:600 16px Barlow,sans-serif;padding:0 14px;border-radius:6px;border:2px solid var(--ink);background:transparent;color:var(--ink)}
+.hint{color:var(--mute);font-size:14px;margin:8px 0 0}
+.wrap{overflow-x:auto}
+</style>
+</head>
+<body>
+<main>
+<h1>Payout Scale</h1>
+
+<section class="card">
+  <p class="lbl">Material</p>
+  <div class="chips" id="mats"></div>
+</section>
+
+<section class="card">
+  <p class="lbl">Weight on the scale</p>
+  <div class="wt"><input id="w" type="text" inputmode="decimal" placeholder="0.0" autocomplete="off" aria-label="Weight in kilograms"><span>kg</span></div>
+  <p class="lbl" style="margin-top:14px">Bag</p>
+  <div class="chips bags" id="bags"></div>
+  <button class="btn" id="add" style="margin-top:16px">Add to invoice</button>
+  <p class="msg" id="msg" role="status"></p>
+</section>
+
+<section class="card">
+  <div class="total"><small id="cnt">No lines yet</small><b id="tot">R 0.00</b></div>
+  <div id="lines" style="margin-top:6px"></div>
+  <button class="btn alt" id="new">New customer</button>
+</section>
+
+<section class="card">
+  <details>
+    <summary>Prices and bag weights</summary>
+    <p class="hint">Rand per kg. Leave a price empty until you have it; that material will not add to an invoice.</p>
+    <div id="prices"></div>
+    <div class="add"><input id="nm" placeholder="New material" aria-label="New material name"><button id="addm">Add material</button></div>
+    <p class="lbl" style="margin-top:16px">Bag weights (kg)</p>
+    <div id="bagset"></div>
+  </details>
+</section>
+</main>
+
+<script>
+(function(){
+var KEY='payout-v1';
+var S={mats:['Coke','Green','Brown','Mix milk','Poly Prop','Bottle Tops','White paper','Cardboard'],
+  prices:{},bags:{None:0,Small:1.5,Medium:3,Large:4.5},lines:[],mat:null,bag:'Medium'};
+try{var raw=localStorage.getItem(KEY);if(raw){var d=JSON.parse(raw);if(d&&d.mats)S=d}}catch(e){}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function $(id){return document.getElementById(id)}
+function esc(t){return String(t).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function num(v){var n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:NaN}
+function R(n){return 'R '+n.toFixed(2)}
+function price(m){var p=S.prices[m];return(p===''||p==null||isNaN(p))?null:Number(p)}
+
+function render(){
+  $('mats').innerHTML=S.mats.map(function(m){return '<button class="chip" data-m="'+esc(m)+'" aria-pressed="'+(S.mat===m)+'">'+esc(m)+'</button>'}).join('');
+  $('bags').innerHTML=Object.keys(S.bags).map(function(b){var w=S.bags[b];return '<button class="chip" data-b="'+esc(b)+'" aria-pressed="'+(S.bag===b)+'">'+esc(b)+(w?' <small>'+w+'</small>':'')+'</button>'}).join('');
+  var tot=0;
+  $('lines').innerHTML=S.lines.length?S.lines.map(function(l,i){tot+=l.amt;
+    return '<div class="row"><span class="n">'+esc(l.m)+'</span><span class="a">'+R(l.amt)+'</span><button class="x" data-x="'+i+'" aria-label="Remove line">&times;</button><span class="d">'+l.gross+' kg &minus; '+l.bw+' kg bag = '+l.net.toFixed(1)+' kg at R'+l.p+'/kg</span></div>'}).join(''):'<p class="empty">Pick a material, type the weight, tap Add.</p>';
+  $('tot').textContent=R(tot);
+  $('cnt').textContent=S.lines.length?S.lines.length+(S.lines.length===1?' line':' lines'):'No lines yet';
+}
+function renderSettings(){
+  $('prices').innerHTML=S.mats.map(function(m,i){var p=S.prices[m];
+    return '<div class="set"><span>'+esc(m)+'</span><input data-p="'+esc(m)+'" inputmode="decimal" placeholder="set price" value="'+(p==null?'':p)+'" aria-label="Price per kg for '+esc(m)+'"><button class="x" data-dm="'+i+'" aria-label="Remove '+esc(m)+'">&times;</button></div>'}).join('');
+  $('bagset').innerHTML=['Small','Medium','Large'].map(function(b){
+    return '<div class="set"><span>'+b+'</span><input data-bw="'+b+'" inputmode="decimal" value="'+S.bags[b]+'" aria-label="'+b+' bag weight"><span></span></div>'}).join('');
+}
+function msg(t){$('msg').textContent=t||''}
+
+document.addEventListener('click',function(e){
+  var t=e.target.closest('button');if(!t)return;
+  if(t.dataset.m!==undefined){S.mat=t.dataset.m;msg('');render();save()}
+  else if(t.dataset.b!==undefined){S.bag=t.dataset.b;render();save()}
+  else if(t.dataset.x!==undefined){S.lines.splice(+t.dataset.x,1);render();save()}
+  else if(t.dataset.dm!==undefined){var m=S.mats.splice(+t.dataset.dm,1)[0];if(S.mat===m)S.mat=null;render();renderSettings();save()}
+  else if(t.id==='addm'){var v=$('nm').value.trim();if(v&&S.mats.indexOf(v)<0){S.mats.push(v);$('nm').value='';render();renderSettings();save()}}
+  else if(t.id==='add'){
+    if(!S.mat)return msg('Pick a material first.');
+    var g=num($('w').value);if(!(g>0))return msg('Type the weight from the scale.');
+    var p=price(S.mat);if(p===null)return msg('No price for '+S.mat+' yet. Set it under Prices and bag weights.');
+    var bw=S.bags[S.bag]||0,net=g-bw;if(net<=0)return msg('Bag weighs more than the load. Check the weight or bag size.');
+    S.lines.push({m:S.mat,gross:g,bw:bw,net:net,p:p,amt:net*p});
+    $('w').value='';msg('');render();save();$('w').focus();
+  }
+  else if(t.id==='new'){
+    if(!S.lines.length)return;
+    if(t.dataset.arm){delete t.dataset.arm;t.classList.remove('warn');t.textContent='New customer';S.lines=[];S.mat=null;render();save()}
+    else{t.dataset.arm='1';t.classList.add('warn');t.textContent='Tap again to clear this customer';
+      setTimeout(function(){if(t.dataset.arm){delete t.dataset.arm;t.classList.remove('warn');t.textContent='New customer'}},4000)}
+  }
+});
+document.addEventListener('input',function(e){
+  var t=e.target;
+  if(t.dataset.p!==undefined){var v=t.value.trim();S.prices[t.dataset.p]=v===''?'':num(v);save()}
+  else if(t.dataset.bw!==undefined){var n=num(t.value);if(n>=0){S.bags[t.dataset.bw]=n;save();render()}}
+});
+render();renderSettings();
+})();
+</script>
+</body>
+</html>
